@@ -1,0 +1,46 @@
+# Robots.txt recommandé pour WordPress avec Favicon visible dans Google Search
+# Remplacez "votresite.com" par votre vrai nom de domaine
+
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /wp-includes/
+Disallow: /wp-content/plugins/
+Disallow: /wp-content/cache/
+Disallow: /wp-content/themes/
+Disallow: /trackback/
+Disallow: /feed/
+Disallow: /comments/
+Disallow: /category/*/*
+Disallow: */trackback/
+Disallow: */feed/
+Disallow: */comments/
+Disallow: /*?*
+Disallow: /*?
+Allow: /*?p=*
+Allow: /*?page_id=*
+Allow: /*?s=*
+
+# IMPORTANT : Autoriser le favicon et les logos pour Google Search
+Allow: /favicon.ico
+Allow: /wp-content/uploads/favicon/
+Allow: /wp-content/uploads/logo/
+Allow: /wp-content/uploads/sites/*/favicon/
+Allow: /wp-content/uploads/sites/*/logo/
+Allow: /wp-content/themes/Avada/assets/images/favicon/
+
+# Bloquer l'indexation des images séparément par Googlebot-Image
+# Mais autoriser Googlebot normal à voir les images dans les pages
+User-agent: Googlebot-Image
+Disallow: /wp-content/uploads/
+
+# Pour Googlebot normal, autoriser tout sauf ce qui est bloqué ci-dessus
+User-agent: Googlebot
+Allow: /
+Allow: /favicon.ico
+Allow: /wp-content/uploads/favicon/
+Allow: /wp-content/uploads/logo/
+
+# Sitemap - Remplacez par l'URL de votre sitemap
+Sitemap: https://votresite.com/sitemap_index.xml
+Sitemap: https://votresite.com/sitemap.xml
