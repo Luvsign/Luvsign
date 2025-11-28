@@ -17,6 +17,12 @@
 
 **👉 Où modifier :** WordPress Admin → SEO → Outils → Éditeur de fichiers → robots.txt
 
+**🤖 NOUVEAU - BONUS :** Le fichier `robots.txt.example` inclut maintenant l'autorisation pour **17+ IA** (ChatGPT, Gemini, Claude, Grok, Perplexity, etc.) !
+- ✅ Votre site sera visible dans les réponses de toutes ces IA
+- ✅ Trafic potentiel de millions d'utilisateurs
+- ✅ Citations et backlinks automatiques
+- 📖 Voir **GUIDE_IA_ROBOTS.md** pour tous les détails
+
 ---
 
 ### 2️⃣ Vérifier la taille du Favicon (5 minutes)
