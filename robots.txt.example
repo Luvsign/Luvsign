@@ -126,13 +126,21 @@ Allow: /*?s=*
 # ========================================================================
 # 🎨 IMPORTANT : AUTORISER LE FAVICON ET LOGOS (pour Google Search)
 # ========================================================================
+# CRITIQUE : ces Allow doivent être AVANT les Disallow /*?* pour les URLs
+# avec paramètres (ex: /wp-content/uploads/favicon.png?ver=1.0)
 
 Allow: /favicon.ico
+Allow: /favicon.ico?*
 Allow: /wp-content/uploads/favicon/
+Allow: /wp-content/uploads/favicon/*
 Allow: /wp-content/uploads/logo/
+Allow: /wp-content/uploads/logo/*
 Allow: /wp-content/uploads/sites/*/favicon/
+Allow: /wp-content/uploads/sites/*/favicon/*
 Allow: /wp-content/uploads/sites/*/logo/
+Allow: /wp-content/uploads/sites/*/logo/*
 Allow: /wp-content/themes/Avada/assets/images/favicon/
+Allow: /wp-content/themes/Avada/assets/images/favicon/*
 
 # ========================================================================
 # 📸 BLOQUER L'INDEXATION SÉPARÉE DES IMAGES

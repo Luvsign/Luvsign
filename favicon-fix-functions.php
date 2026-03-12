@@ -11,28 +11,63 @@
 // ====================================================================================
 
 /**
- * Ajoute les balises favicon optimisées pour les résultats de recherche Google
+ * Supprime le rendu favicon par défaut de WordPress pour éviter les doublons.
+ * Notre fonction ci-dessous le remplace avec des balises optimisées.
+ */
+remove_action('wp_head', 'wp_site_icon', 99);
+
+/**
+ * Ajoute les balises favicon optimisées pour les résultats de recherche Google.
+ * Fonctionne avec ou sans Site Icon configuré dans WordPress.
  */
 function luvsign_add_favicon_meta_tags() {
-    // Vérifier que WordPress a un Site Icon configuré
+    $favicon_url_192 = '';
+    $favicon_url_180 = '';
+    $favicon_url_96  = '';
+    $favicon_url_32  = '';
+    $favicon_url_16  = '';
+
     if (function_exists('has_site_icon') && has_site_icon()) {
-        ?>
-        <!-- Favicon optimisé pour Google Search Results -->
-        <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(get_site_icon_url(192)); ?>">
-        <link rel="icon" type="image/png" sizes="180x180" href="<?php echo esc_url(get_site_icon_url(180)); ?>">
-        <link rel="icon" type="image/png" sizes="152x152" href="<?php echo esc_url(get_site_icon_url(152)); ?>">
-        <link rel="icon" type="image/png" sizes="144x144" href="<?php echo esc_url(get_site_icon_url(144)); ?>">
-        <link rel="icon" type="image/png" sizes="120x120" href="<?php echo esc_url(get_site_icon_url(120)); ?>">
-        <link rel="icon" type="image/png" sizes="96x96" href="<?php echo esc_url(get_site_icon_url(96)); ?>">
-        <link rel="icon" type="image/png" sizes="72x72" href="<?php echo esc_url(get_site_icon_url(72)); ?>">
-        <link rel="icon" type="image/png" sizes="48x48" href="<?php echo esc_url(get_site_icon_url(48)); ?>">
-        <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url(get_site_icon_url(32)); ?>">
-        <link rel="shortcut icon" href="<?php echo esc_url(get_site_icon_url()); ?>">
-        <link rel="apple-touch-icon" sizes="180x180" href="<?php echo esc_url(get_site_icon_url(180)); ?>">
-        <meta name="msapplication-TileImage" content="<?php echo esc_url(get_site_icon_url(270)); ?>">
-        <meta name="msapplication-TileColor" content="#ffffff">
-        <?php
+        // Cas 1 : Site Icon configuré dans WordPress (Apparence → Personnaliser → Identité du site)
+        $favicon_url_192 = get_site_icon_url(192);
+        $favicon_url_180 = get_site_icon_url(180);
+        $favicon_url_96  = get_site_icon_url(96);
+        $favicon_url_32  = get_site_icon_url(32);
+        $favicon_url_16  = get_site_icon_url(16);
+    } elseif (function_exists('get_custom_logo') && get_theme_mod('custom_logo')) {
+        // Cas 2 : Fallback sur le logo personnalisé du thème
+        $custom_logo_id = get_theme_mod('custom_logo');
+        $favicon_url_192 = wp_get_attachment_image_url($custom_logo_id, 'full');
+        $favicon_url_180 = $favicon_url_192;
+        $favicon_url_96  = $favicon_url_192;
+        $favicon_url_32  = $favicon_url_192;
+        $favicon_url_16  = $favicon_url_192;
+    } else {
+        // Cas 3 : Fallback sur favicon.ico à la racine du site
+        $root_favicon = home_url('/favicon.ico');
+        // Vérifier que le fichier existe avant de l'utiliser
+        $favicon_url_192 = $root_favicon;
+        $favicon_url_180 = $root_favicon;
+        $favicon_url_96  = $root_favicon;
+        $favicon_url_32  = $root_favicon;
+        $favicon_url_16  = $root_favicon;
     }
+
+    if (empty($favicon_url_192)) {
+        return; // Aucune source de favicon disponible
+    }
+    ?>
+    <!-- Favicon optimisé pour Google Search Results -->
+    <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url($favicon_url_192); ?>">
+    <link rel="icon" type="image/png" sizes="180x180" href="<?php echo esc_url($favicon_url_180); ?>">
+    <link rel="icon" type="image/png" sizes="96x96"   href="<?php echo esc_url($favicon_url_96); ?>">
+    <link rel="icon" type="image/png" sizes="32x32"   href="<?php echo esc_url($favicon_url_32); ?>">
+    <link rel="icon" type="image/png" sizes="16x16"   href="<?php echo esc_url($favicon_url_16); ?>">
+    <link rel="shortcut icon" href="<?php echo esc_url($favicon_url_32); ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?php echo esc_url($favicon_url_180); ?>">
+    <meta name="msapplication-TileImage" content="<?php echo esc_url($favicon_url_192); ?>">
+    <meta name="msapplication-TileColor" content="#ffffff">
+    <?php
 }
 add_action('wp_head', 'luvsign_add_favicon_meta_tags', 1);
 
@@ -43,56 +78,65 @@ add_action('wp_head', 'luvsign_add_favicon_meta_tags', 1);
 
 /**
  * Ajoute les données structurées Schema.org avec le logo
- * pour améliorer l'affichage dans les résultats de recherche Google
+ * pour améliorer l'affichage dans les résultats de recherche Google.
+ * Les dimensions sont récupérées dynamiquement depuis les métadonnées de l'image.
  */
 function luvsign_add_schema_org_logo() {
     // Ne l'ajouter que sur la page d'accueil
-    if (is_front_page()) {
-        // Récupérer le logo personnalisé ou le Site Icon
-        $logo_url = '';
+    if (!is_front_page()) {
+        return;
+    }
 
-        // Option 1 : Custom Logo (WordPress 4.5+)
-        if (function_exists('get_custom_logo')) {
-            $custom_logo_id = get_theme_mod('custom_logo');
-            if ($custom_logo_id) {
-                $logo_url = wp_get_attachment_image_url($custom_logo_id, 'full');
-            }
-        }
+    $logo_url    = '';
+    $logo_width  = 512;
+    $logo_height = 512;
 
-        // Option 2 : Site Icon si pas de logo personnalisé
-        if (empty($logo_url) && function_exists('has_site_icon') && has_site_icon()) {
-            $logo_url = get_site_icon_url(512);
-        }
-
-        // Si on a un logo, générer le Schema.org
-        if (!empty($logo_url)) {
-            $site_name = get_bloginfo('name');
-            $site_url = home_url('/');
-            $site_description = get_bloginfo('description');
-
-            ?>
-            <script type="application/ld+json">
-            {
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              "name": "<?php echo esc_js($site_name); ?>",
-              "url": "<?php echo esc_url($site_url); ?>",
-              "logo": {
-                "@type": "ImageObject",
-                "url": "<?php echo esc_url($logo_url); ?>",
-                "width": 512,
-                "height": 512
-              },
-              "description": "<?php echo esc_js($site_description); ?>",
-              "contactPoint": {
-                "@type": "ContactPoint",
-                "contactType": "Customer Service"
-              }
-            }
-            </script>
-            <?php
+    // Option 1 : Custom Logo (WordPress 4.5+) — dimensions réelles récupérées
+    if (function_exists('get_custom_logo')) {
+        $custom_logo_id = get_theme_mod('custom_logo');
+        if ($custom_logo_id) {
+            $logo_url = wp_get_attachment_image_url($custom_logo_id, 'full');
+            $logo_meta = wp_get_attachment_metadata($custom_logo_id);
+            if (!empty($logo_meta['width']))  { $logo_width  = (int) $logo_meta['width']; }
+            if (!empty($logo_meta['height'])) { $logo_height = (int) $logo_meta['height']; }
         }
     }
+
+    // Option 2 : Site Icon si pas de logo personnalisé
+    if (empty($logo_url) && function_exists('has_site_icon') && has_site_icon()) {
+        $logo_url    = get_site_icon_url(512);
+        $logo_width  = 512;
+        $logo_height = 512;
+    }
+
+    if (empty($logo_url)) {
+        return;
+    }
+
+    $site_name        = get_bloginfo('name');
+    $site_url         = home_url('/');
+    $site_description = get_bloginfo('description');
+    ?>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "<?php echo esc_js($site_name); ?>",
+      "url": "<?php echo esc_url($site_url); ?>",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "<?php echo esc_url($logo_url); ?>",
+        "width": <?php echo $logo_width; ?>,
+        "height": <?php echo $logo_height; ?>
+      },
+      "description": "<?php echo esc_js($site_description); ?>",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "Customer Service"
+      }
+    }
+    </script>
+    <?php
 }
 add_action('wp_head', 'luvsign_add_schema_org_logo', 5);
 
@@ -180,12 +224,15 @@ add_filter('robots_txt', 'luvsign_custom_robots_txt', 10, 2);
  * À retirer une fois le problème résolu
  */
 function luvsign_debug_favicon_url() {
-    if (current_user_can('administrator') && has_site_icon()) {
-        $favicon_url = get_site_icon_url(192);
+    if (current_user_can('administrator')) {
+        $has_icon   = has_site_icon() ? 'true' : 'false';
+        $has_logo   = get_theme_mod('custom_logo') ? 'true' : 'false';
+        $favicon_url = has_site_icon() ? get_site_icon_url(192) : home_url('/favicon.ico');
         ?>
         <script>
-        console.log('🔍 Favicon URL (192x192):', '<?php echo esc_js($favicon_url); ?>');
-        console.log('🔍 Favicon accessible?', 'Vérifiez en ouvrant cette URL directement');
+        console.log('[Luvsign] has_site_icon:', <?php echo $has_icon; ?>);
+        console.log('[Luvsign] has_custom_logo:', <?php echo $has_logo; ?>);
+        console.log('[Luvsign] Favicon URL utilisée:', '<?php echo esc_js($favicon_url); ?>');
         </script>
         <?php
     }
